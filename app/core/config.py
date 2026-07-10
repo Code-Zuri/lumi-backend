@@ -6,9 +6,10 @@ class Settings(BaseSettings):
     algorithm: str = "HS256"
     access_token_expire_minutes: int = 30
     openai_api_key: str
-    # Futuras claves
     gemini_api_key: str = ""
     # deepseek_api_key: str = ""
+    elevenlabs_api_key: str = ""
+    lumineia_voice_id: str = "HrR3HzLVohs1r0HwGZxD"  
 
     class Config:
         env_file = ".env"
