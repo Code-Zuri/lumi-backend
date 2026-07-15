@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.routers import auth, events, chat, voice  
 from app.core.config import settings
+from app.routers import plans, insights
 
 app = FastAPI(title="Lumine API", version="0.3.0")
 
@@ -19,7 +20,11 @@ app.include_router(events.router, prefix="/events", tags=["events"])
 app.include_router(chat.router, prefix="/chat", tags=["chat"])
 app.include_router(voice.router, prefix="/chat", tags=["voice"])  
 
+app.include_router(plans.router, prefix="/api", tags=["planes"])
+app.include_router(insights.router, prefix="/api", tags=["insights"])
 
 @app.get("/")
 async def root():
     return {"message": "Lumine API funcionando"}
+
+

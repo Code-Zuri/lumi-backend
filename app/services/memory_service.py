@@ -1,6 +1,6 @@
 from bson import ObjectId
 from app.db.mongodb import conversations_collection, memory_collection
-from datetime import datetime
+from datetime import datetime, timezone
 
 async def get_relevant_context(user_id: str, conversation_id: str) -> dict:
     # Obtener memoria a largo plazo (preferencias, hechos)
@@ -23,14 +23,14 @@ async def get_relevant_context(user_id: str, conversation_id: str) -> dict:
 
 async def save_conversation_turn(user_id: str, conversation_id: str, user_msg: str, assistant_msg: str):
     turn = [
-        {"role": "user", "content": user_msg, "timestamp": datetime.utcnow()},
-        {"role": "assistant", "content": assistant_msg, "timestamp": datetime.utcnow()}
+        {"role": "user", "content": user_msg, "timestamp": datetime.now(timezone.utc)},
+        {"role": "assistant", "content": assistant_msg, "timestamp": datetime.now(timezone.utc)}
     ]
     await conversations_collection.update_one(
         {"_id": ObjectId(conversation_id)},
         {
             "$push": {"messages": {"$each": turn}},
-            "$setOnInsert": {"user_id": user_id, "created_at": datetime.utcnow()}
+            "$setOnInsert": {"user_id": user_id, "created_at": datetime.now(timezone.utc)}
         },
         upsert=True
     )
@@ -39,7 +39,7 @@ async def create_new_conversation(user_id: str) -> str:
     doc = {
         "user_id": user_id,
         "messages": [],
-        "created_at": datetime.utcnow()
+        "created_at": datetime.now(timezone.utc)
     }
     result = await conversations_collection.insert_one(doc)
     return str(result.inserted_id)
@@ -48,5 +48,7 @@ async def add_memory_episode(user_id: str, content: str):
     await memory_collection.insert_one({
         "user_id": user_id,
         "content": content,
-        "created_at": datetime.utcnow()
+        "created_at": datetime.now(timezone.utc)
     })
+
+

@@ -197,3 +197,5 @@ async def text_to_speech_only(text: str) -> str | None:
         return base64.b64encode(audio_bytes).decode('utf-8')
     except:
         return None
+
+

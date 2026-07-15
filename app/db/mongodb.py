@@ -1,23 +1,18 @@
+import datetime
 import motor.motor_asyncio
 from bson import ObjectId
+from pytz import timezone
 from app.core.config import settings
-# Al inicio del archivo, reemplaza:
-# import motor.motor_asyncio
-# client = motor.motor_asyncio.AsyncIOMotorClient(settings.mongodb_uri)
-
-# Por:
 import mongomock
-import motor.motor_asyncio
 
-# Usar MongoDB real si está disponible, si no, mock
+# Conexión a MongoDB
 try:
     client = motor.motor_asyncio.AsyncIOMotorClient(settings.mongodb_uri, serverSelectionTimeoutMS=2000)
     print("✅ Conectado a MongoDB")
 except:
     print("⚠️ Usando MongoDB en memoria (mock)")
     client = mongomock.MongoMockClient()
-    
-client = motor.motor_asyncio.AsyncIOMotorClient(settings.mongodb_uri)
+
 db = client.lumine
 
 # Colecciones
@@ -47,11 +42,17 @@ async def get_user_by_id(user_id: str):
         return user
     return None
 
-async def create_user(email: str, hashed_password: str, full_name: str = ""):
+async def create_user(email: str, hashed_password: str, full_name: str = "", plan: str = "lumine_one"):
     user = {
         "email": email,
         "hashed_password": hashed_password,
         "full_name": full_name,
+        "plan": plan,
+        "plan_updated_at": datetime.datetime.now(datetime.timezone.utc),
+        "usage": {
+            "whisper_minutes_this_month": 0,
+            "elevenlabs_minutes_this_month": 0
+        },
         "preferences": {},
     }
     result = await users_collection.insert_one(user)
@@ -67,10 +68,12 @@ def event_helper(event) -> dict:
         "start_datetime": event["start_datetime"].isoformat() if event.get("start_datetime") else None,
         "end_datetime": event["end_datetime"].isoformat() if event.get("end_datetime") else None,
         "all_day": event.get("all_day", False),
-        "event_type": event.get("event_type", "event"),  # "event" o "task"
+        "event_type": event.get("event_type", "event"),
         "priority": event.get("priority", "medium"),
         "location": event.get("location", ""),
         "metadata": event.get("metadata", {}),
         "created_by_lumine": event.get("created_by_lumine", False),
         "created_at": event["created_at"].isoformat() if event.get("created_at") else None,
     }
+
+

@@ -16,3 +16,5 @@ class VoiceChatResponse(BaseModel):
 class TextToSpeechRequest(BaseModel):
     text: str
     conversation_id: Optional[str] = None
+
+

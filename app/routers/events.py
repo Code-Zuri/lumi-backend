@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from typing import List
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from bson import ObjectId
 from app.core.dependencies import get_current_user
 from app.models.event import EventCreate, EventUpdate, EventOut
@@ -33,7 +33,7 @@ async def get_events(
 async def create_event(event: EventCreate, current_user: dict = Depends(get_current_user)):
     event_dict = event.dict()
     event_dict["user_id"] = ObjectId(current_user["_id"])
-    event_dict["created_at"] = datetime.utcnow()
+    event_dict["created_at"] = datetime.now(timezone.utc)
     # Si no se proporciona end_datetime, establecer una duración de 1 hora por defecto
     if not event_dict.get("end_datetime"):
         event_dict["end_datetime"] = event_dict["start_datetime"] + timedelta(hours=1)
@@ -60,3 +60,5 @@ async def delete_event(event_id: str, current_user: dict = Depends(get_current_u
     result = await events_collection.delete_one({"_id": ObjectId(event_id), "user_id": ObjectId(current_user["_id"])})
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Evento no encontrado")
+
+

@@ -1,4 +1,5 @@
 from pydantic import BaseModel, EmailStr, Field
+from app.models.plan import PlanType
 
 class UserRegister(BaseModel):
     email: EmailStr
@@ -18,3 +19,11 @@ class UserOut(BaseModel):
 class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
+
+class UserRegister(BaseModel):
+    email: str
+    password: str
+    full_name: str = ""
+    plan: PlanType = PlanType.ONE
+
+

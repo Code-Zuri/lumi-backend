@@ -10,7 +10,7 @@ async def register(user: UserRegister):
     if await get_user_by_email(user.email):
         raise HTTPException(status_code=400, detail="El email ya está registrado")
     hashed = get_password_hash(user.password)
-    new_user = await create_user(user.email, hashed, user.full_name)
+    new_user = await create_user(user.email, hashed, user.full_name, user.plan.value)
     return user_helper(new_user)
 
 @router.post("/login", response_model=Token)
@@ -20,3 +20,5 @@ async def login(user: UserLogin):
         raise HTTPException(status_code=401, detail="Credenciales incorrectas")
     access_token = create_access_token(data={"sub": str(db_user["_id"])})
     return {"access_token": access_token, "token_type": "bearer"}
+
+

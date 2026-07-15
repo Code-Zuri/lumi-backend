@@ -6,9 +6,18 @@ from app.db.mongodb import events_collection, event_helper
 from app.services.memory_service import add_memory_episode
 from datetime import datetime, timedelta
 from bson import ObjectId
+from datetime import datetime, timedelta, timezone
+from sklearn.decomposition import PCA
+from sklearn.cluster import KMeans
+from sklearn.preprocessing import StandardScaler
+from sklearn.metrics import silhouette_score, davies_bouldin_score, calinski_harabasz_score
+from app.db.mongodb import events_collection
+from app.models.plan import PLANS, PlanType
+from google import genai as google_genai
 import json
 import re
 import asyncio
+import numpy as np
 
 # ============================================================
 # INICIALIZACIÓN DE CLIENTES
@@ -400,7 +409,7 @@ async def handle_create_event(user_id: str, event_data: dict) -> str:
         "location": event_data.get("location", ""),
         "metadata": {},
         "created_by_lumine": True,
-        "created_at": datetime.utcnow(),
+        "created_at": datetime.now(timezone.utc),
     }
 
     # Guardar en MongoDB
@@ -472,3 +481,4 @@ async def handle_query_events(user_id: str, query_data: dict, original_message: 
     except Exception as e:
         print(f"Error consultando eventos con IA: {e}")
         return f"Tus eventos:\n{events_text}"
+
