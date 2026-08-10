@@ -8,6 +8,8 @@ from app.db.mongodb import events_collection, event_helper
 
 router = APIRouter()
 
+
+
 @router.get("/", response_model=List[EventOut])
 async def get_events(
     start: str | None = None,

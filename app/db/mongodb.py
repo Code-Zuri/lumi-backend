@@ -33,11 +33,11 @@ analytics_collection = db.analytics  # Nueva colección para analíticas
 # ============================================================
 
 def user_helper(user: dict) -> dict:
-    """Convierte documento MongoDB a diccionario JSON seguro"""
     return {
         "id": str(user["_id"]),
         "email": user["email"],
         "full_name": user.get("full_name", ""),
+        "role": user.get("role", "user"),  # ← NUEVO
         "birth_date": user.get("birth_date"),
         "age": user.get("age"),
         "gender": user.get("gender"),
@@ -114,7 +114,8 @@ async def create_user(
     gender: str = None,
     profile_picture: str = None,
     phone: str = None,
-    timezone: str = "UTC"
+    timezone: str = "UTC",
+    role: str = "user"  # ← NUEVO
 ) -> dict:
     """Crea un nuevo usuario con perfil completo"""
     
@@ -133,6 +134,7 @@ async def create_user(
     user = {
         "email": email,
         "hashed_password": hashed_password,
+        "role": role,
         "full_name": full_name,
         "birth_date": birth_date,
         "age": age,

@@ -20,6 +20,7 @@ async def register(user: UserRegister):
         hashed_password=hashed,
         full_name=user.full_name,
         plan=user.plan.value if hasattr(user.plan, 'value') else user.plan,
+        role=user.role.value if hasattr(user.role, 'value') else user.role,
         birth_date=user.birth_date,
         gender=user.gender,
         profile_picture=user.profile_picture,
@@ -39,5 +40,5 @@ async def login(user: UserLogin):
 
     await update_last_login(str(db_user["_id"]))
 
-    access_token = create_access_token(data={"sub": str(db_user["_id"])})
-    return {"access_token": access_token, "token_type": "bearer"}
+    access_token = create_access_token(data={"sub": str(db_user["_id"]), "role": db_user.get("role", "user")})
+    return {"access_token": access_token, "token_type": "bearer", "role": db_user.get("role", "user")}
