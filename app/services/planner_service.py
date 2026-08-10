@@ -1,3 +1,6 @@
+
+
+
 # app/services/planner_service.py
 import asyncio
 import json as json_module
@@ -159,7 +162,7 @@ async def generate_daily_plan(user_id: str, tasks: list, config: dict = None, st
     categories = await get_smart_categories(user_id, days=60) if len(events) >= 3 else {"categories": []}
     best_hours = await _analyze_best_hours(events)
     existing = await _get_existing_events(user_id, start_date, days)
-    slots = _calculate_available_slots(existing, config, start_date, days, context.get("fixed_blocks", []))
+    slots = _calculate_available_slots_with_context(existing, config, start_date, days, context.get("fixed_blocks", []))
     plan = _assign_tasks_to_slots(sort_tasks_by_priority(tasks), slots, config, best_hours)
     if config["breaks_enabled"]: plan = _add_breaks_to_plan(plan, config)
     if config["lunch_break"]: plan = _add_lunch_breaks(plan, config, start_date, days)
@@ -186,7 +189,7 @@ async def generate_autonomous_plan(user_id: str, config: dict = None, days: int 
     daily_prod = _analyze_daily_productivity(all_events)
     hourly_prod = _analyze_hourly_productivity(all_events)
     context = await analyze_user_context(user_id)
-    slots = _calculate_available_slots(existing, config, start_date, days, context.get("fixed_blocks", []))
+    slots = _calculate_available_slots_with_context(existing, config, start_date, days, context.get("fixed_blocks", []))
     conflicts = _find_scheduling_conflicts(existing, best_hours)
     suggestions = _generate_reorganization_suggestions(existing, best_hours, daily_prod, hourly_prod, conflicts, slots, categories)
     summary = await _generate_autonomous_summary(suggestions, best_hours, conflicts, categories)
@@ -252,8 +255,10 @@ async def generate_autonomous_weekly_plan(
                                     "due_date": task.get("due_date"), "source": "ai_suggestion",
                                     "confidence": task.get("confidence", "media")})
     
-    available_slots = _calculate_available_slots(existing_events, DEFAULT_CONFIG, start_date, days,
-                                                  fixed_blocks=context.get("fixed_blocks", []))
+    available_slots = _calculate_available_slots_with_context(
+    existing_events, DEFAULT_CONFIG, start_date, days,
+    fixed=context.get("fixed_blocks", [])
+    )
     
     # Si no hay slots, crear slots artificiales en horas valle
     if len(available_slots) == 0:
@@ -330,7 +335,7 @@ async def _get_existing_events(user_id: str, start_date: str, days: int) -> list
     start = datetime.fromisoformat(start_date); end = start + timedelta(days=days)
     return [e async for e in events_collection.find({"user_id": ObjectId(user_id), "start_datetime": {"$gte": start, "$lt": end}})]
 
-def _calculate_available_slots(existing: list, config: dict, start_date: str, days: int, fixed: list = None) -> list:
+def _calculate_available_slots_with_context(existing: list, config: dict, start_date: str, days: int, fixed: list = None) -> list:
     slots, start = [], datetime.fromisoformat(start_date)
     for d in range(days):
         cd = start + timedelta(days=d); dn = cd.strftime("%A")
