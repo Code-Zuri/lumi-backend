@@ -328,3 +328,5 @@ async def get_smart_categories(user_id: str, days: int = 30) -> dict:
         "confidence": clusters["quality"],
         "message": f"Encontré {len(categories)} tipos de actividades en tu agenda."
     }
+
+

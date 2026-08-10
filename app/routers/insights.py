@@ -1,5 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException
 from app.core.dependencies import get_current_user
+from app.services.analytics_service import get_full_analytics
+from app.services.pdf_service import generate_weekly_pdf
+from fastapi.responses import Response
+from app.services.analytics_service import get_full_analytics
+from app.services.pdf_service import generate_weekly_pdf
 from app.models.plan import PLANS, PlanType
 from app.services.ml_service import (
     get_user_events_for_ml,
@@ -137,3 +142,60 @@ async def get_predictions(current_user: dict = Depends(check_ml_access("predicti
         "confidence": "Media"
     })
     return {"predictions": predictions, "based_on_days": len(events)}
+
+@router.get("/insights/analytics")
+async def get_analytics_dashboard(
+    current_user: dict = Depends(check_ml_access("predictions"))
+):
+    """Dashboard completo con gráficas ML (solo Quantum)"""
+    user_id = str(current_user["_id"])
+    result = await get_full_analytics(user_id)
+    return result
+
+
+@router.get("/insights/export/pdf")
+async def export_weekly_pdf(
+    current_user: dict = Depends(check_ml_access("predictions"))
+):
+    """Exporta resumen semanal en PDF con todas las gráficas (solo Quantum)"""
+    user_id = str(current_user["_id"])
+    user_name = current_user.get("full_name", "Usuario")
+    
+    pdf_bytes = await generate_weekly_pdf(user_id, user_name)
+    
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f"attachment; filename=lumine_resumen_semanal.pdf"
+        }
+    )
+
+
+@router.get("/insights/analytics")
+async def get_analytics_dashboard(
+    current_user: dict = Depends(check_ml_access("predictions"))
+):
+    """Dashboard completo con gráficas ML (solo Quantum)"""
+    user_id = str(current_user["_id"])
+    result = await get_full_analytics(user_id)
+    return result
+
+
+@router.get("/insights/export/pdf")
+async def export_weekly_pdf(
+    current_user: dict = Depends(check_ml_access("predictions"))
+):
+    """Exporta resumen semanal en PDF con gráficas (solo Quantum)"""
+    user_id = str(current_user["_id"])
+    user_name = current_user.get("full_name", "Usuario")
+    
+    pdf_bytes = await generate_weekly_pdf(user_id, user_name)
+    
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": "attachment; filename=lumine_resumen_semanal.pdf"
+        }
+    )
